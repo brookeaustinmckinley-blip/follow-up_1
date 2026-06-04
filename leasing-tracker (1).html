@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>McKinley Leasing Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Sans+3:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --navy:     #1a2b3c;
+    --navy-deep:#0f1e2d;
+    --navy-mid: #243447;
+    --navy-lt:  #2e4159;
+    --gold:     #c49a3c;
+    --gold-lt:  #d4aa52;
+    --gold-dim: rgba(196,154,60,0.15);
+    --gold-dim2:rgba(196,154,60,0.08);
+    --cream:    #f5f0e8;
+    --cream2:   #ede7d9;
+    --white:    #ffffff;
+    --text:     #1a2b3c;
+    --text-mid: #3d5166;
+    --text-muted:#7a8fa3;
+    --border:   rgba(26,43,60,0.1);
+    --border2:  rgba(26,43,60,0.18);
+    --green:    #3a7d5e;
+    --green-dim:rgba(58,125,94,0.12);
+    --blue:     #2a6496;
+    --blue-dim: rgba(42,100,150,0.12);
+    --orange:   #c07430;
+    --orange-dim:rgba(192,116,48,0.12);
+    --red:      #a33030;
+    --red-dim:  rgba(163,48,48,0.12);
+    --radius:   8px;
+    --radius-lg:14px;
+    --sidebar-w:230px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    font-family: 'Source Sans 3', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  .app { display: grid; grid-template-columns: var(--sidebar-w) 1fr; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    background: var(--navy-deep);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .sidebar-logo {
+    padding: 28px 22px 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .logo-eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .logo-wordmark {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1.15;
+  }
+  .logo-sub {
+    font-size: 11px;
+    color: rgba(255,255,255,0.4);
+    margin-top: 3px;
+    letter-spacing: 0.04em;
+  }
+
+  .nav-block { padding: 18px 0 8px; }
+  .nav-label {
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.28);
+    font-weight: 600;
+    padding: 0 22px;
+    margin-bottom: 6px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 22px;
+    font-size: 13px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.55);
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .nav-item:hover { color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.04); }
+  .nav-item.active { color: var(--gold-lt); border-left-color: var(--gold); background: var(--gold-dim); }
+  .nav-icon { font-size: 15px; width: 16px; text-align: center; opacity: 0.8; }
+
+  .nav-divider { height: 1px; background: rgba(255,255,255,0.07); margin: 10px 22px; }
+
+  .market-section { padding: 14px 16px 20px; margin-top: auto; border-top: 1px solid rgba(255,255,255,0.08); }
+  .market-label {
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.28);
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .market-btn {
+    display: block;
+    width: 100%;
+    padding: 9px 14px;
+    margin-bottom: 5px;
+    border-radius: var(--radius);
+    border: 1px solid rgba(255,255,255,0.1);
+    background: transparent;
+    color: rgba(255,255,255,0.5);
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .market-btn:hover { color: rgba(255,255,255,0.85); border-color: rgba(255,255,255,0.2); }
+  .market-btn.active { background: var(--gold-dim); border-color: var(--gold); color: var(--gold-lt); font-weight: 600; }
+
+  /* MAIN */
+  .main { padding: 36px 40px; background: var(--cream); }
+
+  /* PAGE HEADER */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border2);
+  }
+  .page-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--navy-deep);
+    line-height: 1.1;
+  }
+  .page-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    letter-spacing: 0.02em;
+  }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .date-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+  input[type="date"] {
+    background: var(--white);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 13px;
+    padding: 8px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type="date"]:focus { border-color: var(--gold); }
+
+  /* SUMMARY CARDS */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 30px;
+  }
+  .summary-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .summary-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--stripe, var(--gold));
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  }
+  .summary-card.s-green { --stripe: var(--green); }
+  .summary-card.s-blue  { --stripe: var(--blue); }
+  .summary-card.s-orange{ --stripe: var(--orange); }
+  .summary-card.s-red   { --stripe: var(--red); }
+
+  .card-eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .card-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 40px;
+    font-weight: 700;
+    color: var(--navy-deep);
+    line-height: 1;
+  }
+  .card-delta {
+    font-size: 12px;
+    font-weight: 500;
+    margin-top: 8px;
+  }
+  .delta-up   { color: var(--green); }
+  .delta-down { color: var(--red); }
+  .delta-flat { color: var(--text-muted); }
+
+  /* SECTION */
+  .section-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .section-title {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .save-btn {
+    padding: 9px 24px;
+    background: var(--navy-deep);
+    color: var(--white);
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: all 0.15s;
+  }
+  .save-btn:hover { background: var(--navy-lt); }
+
+  /* TABLE */
+  .table-wrap {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 30px;
+    box-shadow: 0 1px 4px rgba(26,43,60,0.06);
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--navy-deep); }
+  thead th {
+    padding: 13px 18px;
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.55);
+    font-weight: 600;
+  }
+  thead th:first-child { color: rgba(255,255,255,0.75); }
+  tbody tr { transition: background 0.1s; }
+  tbody tr:hover { background: var(--cream2); }
+  tbody tr:not(:last-child) td { border-bottom: 1px solid var(--border); }
+  tbody td { padding: 13px 18px; font-size: 14px; font-weight: 500; color: var(--text); }
+  tbody td:first-child { font-weight: 600; color: var(--navy); }
+  .num-input {
+    width: 74px;
+    background: var(--cream);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 6px 10px;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .num-input:focus { border-color: var(--gold); background: var(--white); }
+  .num-input.red-focus:focus { border-color: var(--red); }
+
+  /* CHART SECTION */
+  .chart-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 26px 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 4px rgba(26,43,60,0.06);
+  }
+  .chart-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .chart-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--navy-deep);
+  }
+  .chart-sub-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+  .pill-row { display: flex; gap: 7px; flex-wrap: wrap; }
+  .pill {
+    padding: 5px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border2);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--white);
+  }
+  .pill:hover { border-color: var(--gold); color: var(--gold); }
+  .pill.active { background: var(--navy-deep); border-color: var(--navy-deep); color: var(--white); }
+  .chart-canvas-wrap { position: relative; width: 100%; height: 290px; }
+  .chart-legend {
+    display: flex; gap: 18px; flex-wrap: wrap;
+    margin-top: 16px; padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); font-weight: 500; }
+  .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+  /* HISTORY */
+  .history-grid { display: grid; gap: 8px; }
+  .history-row {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .history-date {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--navy);
+    min-width: 90px;
+    font-family: 'Playfair Display', serif;
+  }
+  .hchips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hchip {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border2);
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+  }
+  .hchip.alert { border-color: rgba(163,48,48,0.3); color: var(--red); background: var(--red-dim); }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 24px; right: 28px;
+    background: var(--navy-deep);
+    color: var(--gold-lt);
+    font-size: 13px; font-weight: 600;
+    padding: 11px 22px;
+    border-radius: var(--radius);
+    border: 1px solid var(--gold);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 999;
+    letter-spacing: 0.02em;
+  }
+  .toast.show { opacity: 1; }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+  .empty-icon { font-size: 36px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-text { font-size: 14px; }
+
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 16px; gap: 10px; }
+    .sidebar-logo { border-bottom: none; padding: 0; }
+    .market-section { border-top: none; padding: 0; margin-top: 0; flex-direction: row; display: flex; gap: 6px; }
+    .market-label { display: none; }
+    .market-btn { margin-bottom: 0; width: auto; padding: 7px 14px; font-size: 12px; }
+    .nav-block { display: flex; flex-wrap: wrap; gap: 2px; padding: 0; }
+    .nav-label, .nav-divider { display: none; }
+    .nav-item { border-left: none; border-bottom: 2px solid transparent; padding: 8px 14px; font-size: 12px; border-radius: var(--radius); }
+    .nav-item.active { border-bottom-color: var(--gold); border-left: none; }
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    .main { padding: 20px; }
+    .page-title { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-eyebrow">McKinley</div>
+      <div class="logo-wordmark">Leasing<br/>Tracker</div>
+      <div class="logo-sub">Internal Dashboard</div>
+    </div>
+
+    <div class="nav-block">
+      <div class="nav-label">Navigate</div>
+      <div class="nav-item active" onclick="showView('entry')">
+        <span class="nav-icon">📋</span> Daily Entry
+      </div>
+      <div class="nav-item" onclick="showView('chart')">
+        <span class="nav-icon">📈</span> Trends
+      </div>
+      <div class="nav-item" onclick="showView('history')">
+        <span class="nav-icon">🗂</span> History
+      </div>
+    </div>
+
+    <div class="market-section">
+      <div class="market-label">Market</div>
+      <button class="market-btn active" onclick="switchMarket('orlando')">Orlando</button>
+      <button class="market-btn" onclick="switchMarket('michigan')">Michigan</button>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- ENTRY VIEW -->
+    <div id="view-entry">
+      <div class="page-header">
+        <div>
+          <div class="page-title" id="market-title">Orlando</div>
+          <div class="page-sub" id="market-sub">Universal · Sea World · Winter Park · Airport</div>
+        </div>
+        <div class="header-right">
+          <span class="date-label">Entry date</span>
+          <input type="date" id="entry-date" onchange="render()" />
+        </div>
+      </div>
+
+      <div class="summary-grid" id="summary-grid"></div>
+
+      <div class="section-row">
+        <div class="section-title">Location breakdown</div>
+        <button class="save-btn" onclick="saveEntry()">Save entry</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Location</th>
+              <th style="color:rgba(255,255,255,0.7)">Follow-ups</th>
+              <th style="color:rgba(255,255,255,0.7)">New leads</th>
+              <th style="color:rgba(255,255,255,0.7)">New convos</th>
+              <th style="color:rgba(255,255,255,0.7)">No follow-up</th>
+            </tr>
+          </thead>
+          <tbody id="loc-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CHART VIEW -->
+    <div id="view-chart" style="display:none;">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Trends</div>
+          <div class="page-sub" id="chart-mkt-sub">Net change by submarket over time</div>
+        </div>
+        <div class="pill-row" id="metric-pills">
+          <div class="pill active" data-metric="followups" onclick="selectMetric(this,'followups')">Follow-ups</div>
+          <div class="pill" data-metric="leads" onclick="selectMetric(this,'leads')">New leads</div>
+          <div class="pill" data-metric="convos" onclick="selectMetric(this,'convos')">New convos</div>
+          <div class="pill" data-metric="nofollowup" onclick="selectMetric(this,'nofollowup')">No follow-up</div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-top">
+          <div>
+            <div class="chart-title">Daily net change by submarket</div>
+            <div class="chart-sub-label" id="chart-desc">Showing follow-ups — day-over-day delta per location</div>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="trend-chart" role="img" aria-label="Line chart showing daily net change by submarket"></canvas>
+        </div>
+        <div class="chart-legend" id="chart-legend"></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-top">
+          <div>
+            <div class="chart-title">Cumulative totals by submarket</div>
+            <div class="chart-sub-label">All-time total for selected metric</div>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap" id="bar-wrap" style="height:220px;">
+          <canvas id="bar-chart" role="img" aria-label="Horizontal bar chart of cumulative totals"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY VIEW -->
+    <div id="view-history" style="display:none;">
+      <div class="page-header">
+        <div>
+          <div class="page-title">History</div>
+          <div class="page-sub">All saved entries — <span id="history-mkt-label"></span></div>
+        </div>
+      </div>
+      <div class="history-grid" id="history-grid"></div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast">Entry saved</div>
+
+<script>
+const MARKETS = {
+  orlando: { label: 'Orlando', locs: ['Universal', 'Sea World', 'Winter Park', 'Airport'] },
+  michigan: { label: 'Michigan', locs: ['East Side', 'North Side', 'West Side', 'Ford Lake'] }
+};
+const FIELDS = [
+  { key: 'followups',  label: 'Follow-ups',  cls: 's-green',  color: '#3a7d5e' },
+  { key: 'leads',      label: 'New leads',   cls: 's-blue',   color: '#2a6496' },
+  { key: 'convos',     label: 'New convos',  cls: 's-orange', color: '#c07430' },
+  { key: 'nofollowup', label: 'No follow-up',cls: 's-red',    color: '#a33030' }
+];
+const LOC_COLORS = ['#c49a3c', '#2a6496', '#3a7d5e', '#1a2b3c'];
+
+let market = 'orlando';
+let activeMetric = 'followups';
+let allData = {};
+let trendChart = null;
+let barChart = null;
+
+function todayStr() { return new Date().toISOString().slice(0,10); }
+function slug(s)     { return s.replace(/\s+/g,'_'); }
+function getKey(d)   { return market + '_' + d; }
+function getEntry(d) { return allData[getKey(d)] || {}; }
+
+function sumEntry(entry) {
+  const t = { followups:0, leads:0, convos:0, nofollowup:0 };
+  Object.values(entry).forEach(v => FIELDS.forEach(f => t[f.key] += (v[f.key]||0)));
+  return t;
+}
+
+function init() {
+  document.getElementById('entry-date').value = todayStr();
+  try { allData = JSON.parse(localStorage.getItem('mckinley_v2') || '{}'); } catch(e) { allData={}; }
+  render();
+}
+
+function switchMarket(m) {
+  market = m;
+  document.querySelectorAll('.market-btn').forEach(b =>
+    b.classList.toggle('active', b.textContent.trim().toLowerCase() === m));
+  render();
+  const cv = document.getElementById('view-chart');
+  const hv = document.getElementById('view-history');
+  if (cv.style.display !== 'none') renderCharts();
+  if (hv.style.display !== 'none') renderHistory();
+}
+
+function showView(v) {
+  ['entry','chart','history'].forEach(x =>
+    document.getElementById('view-'+x).style.display = x===v ? 'block' : 'none');
+  document.querySelectorAll('.nav-item').forEach((el,i) =>
+    el.classList.toggle('active', ['entry','chart','history'][i]===v));
+  if (v==='chart')   renderCharts();
+  if (v==='history') renderHistory();
+}
+
+function render() {
+  const m = MARKETS[market];
+  document.getElementById('market-title').textContent = m.label;
+  document.getElementById('market-sub').textContent = m.locs.join(' · ');
+  renderTable();
+  renderSummary();
+}
+
+function renderTable() {
+  const date  = document.getElementById('entry-date').value;
+  const entry = getEntry(date);
+  const locs  = MARKETS[market].locs;
+  document.getElementById('loc-tbody').innerHTML = locs.map(loc => {
+    const s = slug(loc);
+    const v = entry[s] || {};
+    return `<tr>
+      <td>${loc}</td>
+      ${FIELDS.map(f=>`<td><input class="num-input${f.key==='nofollowup'?' red-focus':''}" type="number" min="0"
+        id="inp_${s}_${f.key}" value="${v[f.key]||''}" placeholder="0" oninput="updateSummary()"/></td>`).join('')}
+    </tr>`;
+  }).join('');
+}
+
+function renderSummary() {
+  const date  = document.getElementById('entry-date').value;
+  const entry = getEntry(date);
+  const t     = sumEntry(entry);
+  const prev  = new Date(date); prev.setDate(prev.getDate()-1);
+  const pDate = prev.toISOString().slice(0,10);
+  const pt    = sumEntry(getEntry(pDate));
+  const hasPrev = Object.keys(allData[getKey(pDate)]||{}).length > 0;
+
+  document.getElementById('summary-grid').innerHTML = FIELDS.map(f => {
+    const val = t[f.key];
+    let delta = '';
+    if (hasPrev) {
+      const d = val - pt[f.key];
+      if (d>0)      delta = `<div class="card-delta delta-up">▲ ${d} vs prev day</div>`;
+      else if (d<0) delta = `<div class="card-delta delta-down">▼ ${Math.abs(d)} vs prev day</div>`;
+      else          delta = `<div class="card-delta delta-flat">Unchanged from prev day</div>`;
+    }
+    return `<div class="summary-card ${f.cls}">
+      <div class="card-eyebrow">${f.label}</div>
+      <div class="card-value">${val}</div>
+      ${delta}
+    </div>`;
+  }).join('');
+}
+
+function updateSummary() {
+  const date  = document.getElementById('entry-date').value;
+  allData[getKey(date)] = readInputs();
+  renderSummary();
+}
+
+function readInputs() {
+  const locs = MARKETS[market].locs;
+  const entry = {};
+  locs.forEach(loc => {
+    const s = slug(loc);
+    const vals = {};
+    FIELDS.forEach(f => {
+      const el = document.getElementById('inp_'+s+'_'+f.key);
+      vals[f.key] = el ? (parseInt(el.value)||0) : 0;
+    });
+    entry[s] = vals;
+  });
+  return entry;
+}
+
+function saveEntry() {
+  const date = document.getElementById('entry-date').value;
+  allData[getKey(date)] = readInputs();
+  try { localStorage.setItem('mckinley_v2', JSON.stringify(allData)); } catch(e) {}
+  toast('Entry saved');
+}
+
+function getSortedDates() {
+  return Object.keys(allData)
+    .filter(k => k.startsWith(market+'_'))
+    .map(k => k.replace(market+'_',''))
+    .sort();
+}
+
+function selectMetric(el, metric) {
+  activeMetric = metric;
+  document.querySelectorAll('#metric-pills .pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  const labels = {followups:'follow-ups',leads:'new leads',convos:'new convos',nofollowup:'no follow-up'};
+  document.getElementById('chart-desc').textContent =
+    `Showing ${labels[metric]} — day-over-day delta per location`;
+  renderCharts();
+}
+
+function renderCharts() {
+  const locs  = MARKETS[market].locs;
+  document.getElementById('chart-mkt-sub').textContent = locs.join(' · ') + ' — net change over time';
+  const dates = getSortedDates();
+
+  // Line chart
+  const datasets = locs.map((loc, i) => {
+    const s = slug(loc);
+    const deltas = [];
+    for (let d=1; d<dates.length; d++) {
+      const cur = (allData[getKey(dates[d])]||{})[s]||{};
+      const prv = (allData[getKey(dates[d-1])]||{})[s]||{};
+      deltas.push((cur[activeMetric]||0) - (prv[activeMetric]||0));
+    }
+    return {
+      label: loc,
+      data: deltas,
+      borderColor: LOC_COLORS[i],
+      backgroundColor: LOC_COLORS[i]+'22',
+      borderWidth: 2.5,
+      pointRadius: 4,
+      pointHoverRadius: 6,
+      tension: 0.35,
+      fill: false
+    };
+  });
+
+  const tLabels = dates.slice(1).map(d => { const [,m,dy]=d.split('-'); return `${m}/${dy}`; });
+  const ctx = document.getElementById('trend-chart').getContext('2d');
+  if (trendChart) trendChart.destroy();
+
+  if (dates.length < 2) {
+    ctx.clearRect(0,0,9999,9999);
+    ctx.font = '14px Source Sans 3, sans-serif';
+    ctx.fillStyle = '#7a8fa3';
+    ctx.textAlign = 'center';
+    ctx.fillText('Save at least 2 entries to see trend data.', ctx.canvas.clientWidth/2 || 300, 145);
+    if (barChart) { barChart.destroy(); barChart=null; }
+    document.getElementById('chart-legend').innerHTML = '';
+    return;
+  }
+
+  trendChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: tLabels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: { display:false },
+        tooltip: {
+          backgroundColor:'#1a2b3c',
+          borderColor:'rgba(196,154,60,0.4)',
+          borderWidth:1,
+          titleColor:'#f5f0e8',
+          bodyColor:'#7a8fa3',
+          padding:12,
+          callbacks: { label: c => ` ${c.dataset.label}: ${c.parsed.y>0?'+':''}${c.parsed.y}` }
+        }
+      },
+      scales: {
+        x: { grid:{color:'rgba(26,43,60,0.07)'}, ticks:{color:'#7a8fa3', font:{family:'Source Sans 3', size:11}} },
+        y: { grid:{color:'rgba(26,43,60,0.07)'}, ticks:{color:'#7a8fa3', font:{family:'Source Sans 3', size:11}, callback:v=>(v>0?'+':'')+v} }
+      }
+    }
+  });
+
+  document.getElementById('chart-legend').innerHTML = locs.map((loc,i)=>
+    `<div class="legend-item"><div class="legend-dot" style="background:${LOC_COLORS[i]}"></div>${loc}</div>`
+  ).join('');
+
+  // Bar chart
+  const barTotals = locs.map(loc => {
+    const s = slug(loc);
+    return dates.reduce((sum,d) => sum + ((allData[getKey(d)]||{})[s]?.[activeMetric]||0), 0);
+  });
+  const bWrap = document.getElementById('bar-wrap');
+  bWrap.style.height = Math.max(180, locs.length * 56 + 60) + 'px';
+  const bCtx = document.getElementById('bar-chart').getContext('2d');
+  if (barChart) barChart.destroy();
+  barChart = new Chart(bCtx, {
+    type: 'bar',
+    data: {
+      labels: locs,
+      datasets: [{ data: barTotals, backgroundColor: LOC_COLORS, borderRadius:6, borderSkipped:false }]
+    },
+    options: {
+      indexAxis:'y',
+      responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#1a2b3c',
+          borderColor:'rgba(196,154,60,0.4)',
+          borderWidth:1,
+          titleColor:'#f5f0e8',
+          bodyColor:'#7a8fa3',
+          padding:12
+        }
+      },
+      scales: {
+        x:{grid:{color:'rgba(26,43,60,0.07)'},ticks:{color:'#7a8fa3',font:{family:'Source Sans 3',size:11}}},
+        y:{grid:{display:false},ticks:{color:'#3d5166',font:{family:'Source Sans 3',size:13,weight:'600'}}}
+      }
+    }
+  });
+}
+
+function renderHistory() {
+  const mLabel = MARKETS[market].label;
+  document.getElementById('history-mkt-label').textContent = mLabel;
+  const dates = getSortedDates().reverse().slice(0,30);
+  const grid  = document.getElementById('history-grid');
+  if (!dates.length) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">No entries saved yet for ${mLabel}.</div></div>`;
+    return;
+  }
+  grid.innerHTML = dates.map(d => {
+    const t = sumEntry(getEntry(d));
+    const [y,mo,dy] = d.split('-');
+    return `<div class="history-row">
+      <span class="history-date">${mo}/${dy}/${y}</span>
+      <div class="hchips">
+        <span class="hchip">${t.followups} follow-ups</span>
+        <span class="hchip">${t.leads} new leads</span>
+        <span class="hchip">${t.convos} convos</span>
+        <span class="hchip alert">${t.nofollowup} no FU</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+init();
+</script>
+</body>
+</html>
